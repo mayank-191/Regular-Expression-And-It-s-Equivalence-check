@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Regular Expression Simulator</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+    :root {
+        /* Extremely colorful cosmic gradient */
+        --bg-gradient: radial-gradient(circle at top right, #3f0082, transparent 50%),
+                       radial-gradient(circle at bottom left, #00d4ff, transparent 50%),
+                       radial-gradient(circle at right, #ff007f, transparent 40%),
+                       linear-gradient(135deg, #090914, #12002b);
+        --card-bg: rgba(255, 255, 255, 0.08); /* slightly stronger glass */
+        --card-border: rgba(255, 255, 255, 0.25);
+        --text-main: #ffffff;
+        --text-muted: #d8b4e2;
+        --primary: #ff007f;
+        --primary-hover: #cc0066;
+        --primary-glow: rgba(255, 0, 127, 0.6);
+        --secondary: #00d4ff;
+        --accent-1: #ffb703;
+        --accent-2: #bf0603;
+        --success: #0df07f;
+        --success-bg: rgba(13, 240, 127, 0.25);
+        --error: #ff1f54;
+        --error-bg: rgba(255, 31, 84, 0.25);
+        --input-bg: rgba(0, 0, 0, 0.4);
+    }
+
+    * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+    }
+
+    body {
+        font-family: 'Outfit', sans-serif;
+        background: var(--bg-gradient);
+        background-attachment: fixed;
+        color: var(--text-main);
+        min-height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 2rem;
+        overflow-y: auto;
+    }
+
+    .container {
+        width: 100%;
+        max-width: 900px;
+        display: flex;
+        flex-direction: column;
+        gap: 1.5rem;
+        animation: fadeIn 0.8s ease-out;
+    }
+
+    /* Typography */
+    h1 {
+        font-size: 2.8rem;
+        font-weight: 800;
+        text-align: center;
+        margin-bottom: 0.5rem;
+        background: linear-gradient(90deg, #ff007f, #00d4ff, #ffb703);
+        background-size: 200% auto;
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        letter-spacing: -1px;
+        text-shadow: 0 0 30px rgba(255, 255, 255, 0.1);
+        animation: gradientShift 5s ease infinite;
+    }
+
+    h2 {
+        font-size: 1.3rem;
+        font-weight: 800;
+        margin-bottom: 1rem;
+        color: var(--text-main);
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        letter-spacing: 0.5px;
+    }
+
+    p.subtitle {
+        text-align: center;
+        color: var(--secondary);
+        font-weight: 600;
+        margin-bottom: 1rem;
+        letter-spacing: 1px;
+    }
+
+    /* Cards */
+    .card {
+        background: var(--card-bg);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid var(--card-border);
+        border-radius: 20px;
+        padding: 1.5rem 2rem;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5), inset 0 0 20px rgba(255,255,255,0.05);
+        transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.3s;
+    }
+    
+    .card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 15px 50px rgba(0, 0, 0, 0.6), inset 0 0 25px rgba(255,255,255,0.1);
+    }
+
+    /* Bright colorful borders for specific cards */
+    .card.border-pink { border-top: 4px solid var(--primary); }
+    .card.border-yellow { border-top: 4px solid var(--accent-1); }
+    .card.border-blue { border-top: 4px solid var(--secondary); }
+    .card.border-green { border-top: 4px solid var(--success); }
+
+    /* Inputs */
+    .input-group {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        margin-bottom: 1rem;
+    }
+
+    .input-group label {
+        font-size: 0.9rem;
+        color: var(--text-muted);
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+    }
+
+    input[type="text"], textarea {
+        width: 100%;
+        background: var(--input-bg);
+        border: 2px solid rgba(255, 255, 255, 0.1);
+        border-radius: 12px;
+        padding: 1rem;
+        color: #fff;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 1.1rem;
+        transition: all 0.3s ease;
+        outline: none;
+        box-shadow: inset 0 2px 10px rgba(0,0,0,0.5);
+    }
+
+    textarea {
+        resize: vertical;
+        min-height: 80px;
+        line-height: 1.5;
+    }
+
+    input[type="text"]:focus, textarea:focus {
+        border-color: var(--secondary);
+        box-shadow: 0 0 0 4px rgba(0, 212, 255, 0.3), inset 0 2px 10px rgba(0,0,0,0.5);
+    }
+
+    input.invalid {
+        border-color: var(--error) !important;
+        box-shadow: 0 0 0 4px var(--error-bg) !important;
+    }
+
+    .error-msg {
+        color: var(--error);
+        font-size: 0.85rem;
+        font-weight: 600;
+        margin-top: -0.5rem;
+        display: none;
+        animation: shake 0.4s;
+    }
+
+    /* Palette */
+    .palette {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.6rem;
+        margin-bottom: 1rem;
+    }
+
+    .palette-btn {
+        background: linear-gradient(135deg, rgba(255,0,127,0.2), rgba(0,212,255,0.2));
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        color: #fff;
+        padding: 0.5rem 1rem;
+        border-radius: 10px;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 1rem;
+        cursor: pointer;
+        transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        font-weight: bold;
+    }
+
+    .palette-btn:hover {
+        background: linear-gradient(135deg, rgba(255,0,127,0.5), rgba(0,212,255,0.5));
+        color: #fff;
+        transform: translateY(-2px) scale(1.05);
+        box-shadow: 0 5px 15px rgba(255,0,127,0.3);
+        border-color: rgba(255,255,255,0.5);
+    }
+
+    /* Buttons */
+    .btn {
+        background: linear-gradient(135deg, #ff007f, #ffb703);
+        color: white;
+        border: none;
+        border-radius: 12px;
+        padding: 0.8rem 1.5rem;
+        font-size: 1rem;
+        font-weight: 800;
+        font-family: 'Outfit', sans-serif;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        cursor: pointer;
+        transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        box-shadow: 0 4px 15px var(--primary-glow);
+    }
+
+    .btn.btn-blue {
+        background: linear-gradient(135deg, #00d4ff, #8a2be2);
+        box-shadow: 0 4px 15px rgba(0, 212, 255, 0.4);
+    }
+
+    .btn.btn-green {
+        background: linear-gradient(135deg, #0df07f, #028090);
+        box-shadow: 0 4px 15px rgba(13, 240, 127, 0.4);
+    }
+
+    .btn:hover {
+        transform: translateY(-3px) scale(1.02);
+        box-shadow: 0 10px 25px rgba(255, 255, 255, 0.2);
+    }
+
+    .btn:active {
+        transform: translateY(1px);
+    }
+
+    /* Outputs */
+    .output-area {
+        margin-top: 1.5rem;
+        min-height: 50px;
+    }
+
+    .result-grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.6rem;
+    }
+
+    .badge {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 0.95rem;
+        padding: 0.5rem 1rem;
+        border-radius: 30px;
+        border: 2px solid transparent;
+        animation: scaleIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        font-weight: bold;
+    }
+
+    .badge.success {
+        background: linear-gradient(135deg, var(--success-bg), rgba(13,240,127,0.1));
+        color: var(--success);
+        border-color: rgba(13, 240, 127, 0.4);
+        box-shadow: 0 0 10px rgba(13, 240, 127, 0.2);
+    }
+
+    .badge.error {
+        background: linear-gradient(135deg, var(--error-bg), rgba(255,31,84,0.1));
+        color: #ff4d6d;
+        border-color: rgba(255, 31, 84, 0.4);
+        box-shadow: 0 0 10px rgba(255, 31, 84, 0.2);
+    }
+
+    .badge.neutral {
+        background: linear-gradient(135deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.02));
+        color: #fff;
+        border-color: rgba(255, 255, 255, 0.2);
+        box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+    }
+
+    .test-list {
+        display: flex;
+        flex-direction: column;
+        gap: 0.6rem;
+    }
+
+    .test-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 1rem;
+        background: rgba(0, 0, 0, 0.4);
+        border-radius: 12px;
+        border-left: 5px solid transparent;
+        animation: fadeIn 0.4s;
+        box-shadow: inset 0 2px 10px rgba(0,0,0,0.3);
+    }
+
+    .test-item.match {
+        border-left-color: var(--success);
+        background: linear-gradient(90deg, rgba(13,240,127,0.1), rgba(0,0,0,0.4));
+    }
+
+    .test-item.no-match {
+        border-left-color: var(--error);
+        background: linear-gradient(90deg, rgba(255,31,84,0.1), rgba(0,0,0,0.4));
+    }
+
+    .test-item .str {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 1.05rem;
+    }
+
+    .grid-2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1.5rem;
+    }
+    
+    @media (max-width: 768px) {
+        .grid-2 {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    /* Animations */
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(15px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes scaleIn {
+        from { opacity: 0; transform: scale(0.8); }
+        to { opacity: 1; transform: scale(1); }
+    }
+
+    @keyframes shake {
+        0%, 100% { transform: translateX(0); }
+        25% { transform: translateX(-5px); }
+        75% { transform: translateX(5px); }
+    }
+
+    @keyframes gradientShift { 
+        0%{background-position:0% 50%}
+        50%{background-position:100% 50%}
+        100%{background-position:0% 50%}
+    }
+</style>
+</head>
+<body>
+
+<div class="container">
+    <div>
+        <h1>Regular Expression Simulator</h1>
+        <p class="subtitle">Interactive Regex Toolkit - Generate, Test, and Compare</p>
+    </div>
+
+    <!-- Main Regex Input Card -->
+    <div class="card border-pink">
+        <div class="input-group">
+            <label for="main-regex" style="color: var(--primary);">Main Regular Expression</label>
+            <input type="text" id="main-regex" placeholder="e.g. ^(a|b)*c+$" value="(a|b)*c+">
+            <div class="error-msg" id="main-error">Invalid Regular Expression</div>
+        </div>
+        
+        <label style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.6rem; display: block; font-weight: bold;">REGEX PALETTE (CLICK TO INSERT)</label>
+        <div class="palette" id="palette">
+            <!-- Palette buttons injected by JS -->
+        </div>
+    </div>
+
+    <div class="grid-2">
+        <!-- Generate Strings Card -->
+        <div class="card border-yellow">
+            <h2 style="color: var(--accent-1); text-shadow: 0 0 10px rgba(255,183,3,0.3);">✨ Generate Strings</h2>
+            <p style="color: var(--text-muted); font-size: 0.95rem; margin-bottom: 1.5rem;">Generate possible random strings that match the Main Regex.</p>
+            <button class="btn" onclick="handleGenerate()">Run Generator</button>
+            <div class="output-area result-grid" id="gen-output">
+                <!-- Generated strings arrive here -->
+            </div>
+        </div>
+
+        <!-- Test Strings Card -->
+        <div class="card border-blue">
+            <h2 style="color: var(--secondary); text-shadow: 0 0 10px rgba(0,212,255,0.3);">🧪 Test Strings</h2>
+            <div class="input-group">
+                <label style="color: var(--secondary);">Test Strings (Comma Separated)</label>
+                <textarea id="test-strings-input" placeholder="e.g. ac, bbc, ab, abc">ac, bbc, abcc, xyz</textarea>
+            </div>
+            <button class="btn btn-blue" onclick="handleTest()">Test Match</button>
+            <div class="output-area test-list" id="test-output">
+                <!-- Test results arrive here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Equivalence Checker Card -->
+    <div class="card border-green">
+        <h2 style="color: var(--success); text-shadow: 0 0 10px rgba(13,240,127,0.3);">⚖️ Regex Equivalence Checker</h2>
+        <p style="color: var(--text-muted); font-size: 0.95rem; margin-bottom: 1.5rem;">Compare two regex patterns to see if they match the same language (heuristic test).</p>
+        <div class="grid-2">
+            <div class="input-group">
+                <label style="color: var(--success);">Regex 1</label>
+                <input type="text" id="eq-regex1" value="(a|b)*" placeholder="Regex 1">
+            </div>
+            <div class="input-group">
+                <label style="color: var(--success);">Regex 2</label>
+                <input type="text" id="eq-regex2" value="(a*b*)*" placeholder="Regex 2">
+            </div>
+        </div>
+        <button class="btn btn-green" style="margin-top: 1rem;" onclick="handleEquivalence()">Check Equivalence</button>
+        <div class="output-area" id="eq-output" style="text-align: center; margin-top: 1.5rem;">
+            <!-- Equivalence result arrives here -->
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- UI Init & Event Listeners --- //
+    const paletteSymbols = ['*', '+', '?', '|', '()', '[]', '{}', '.', '^', '$', '\\d', '\\w'];
+    const paletteContainer = document.getElementById('palette');
+    const mainRegexInput = document.getElementById('main-regex');
+    const mainErrorMsg = document.getElementById('main-error');
+
+    // Render palette
+    paletteSymbols.forEach(sym => {
+        const btn = document.createElement('button');
+        btn.className = 'palette-btn';
+        btn.innerText = sym;
+        btn.onclick = () => insertToMode(sym);
+        paletteContainer.appendChild(btn);
+    });
+
+    // Insert palette symbol into active input
+    function insertToMode(sym) {
+        const input = document.activeElement.tagName === 'INPUT' ? document.activeElement : mainRegexInput;
+        const start = input.selectionStart;
+        const end = input.selectionEnd;
+        const val = input.value;
+
+        // Custom handling for wrapping symbols
+        let insertStr = sym;
+        let cursorOffset = sym.length;
+        if(sym === '()') { insertStr = '(' + val.substring(start, end) + ')'; cursorOffset = 1; }
+        else if(sym === '[]') { insertStr = '[' + val.substring(start, end) + ']'; cursorOffset = 1; }
+        else if(sym === '{}') { insertStr = '{' + val.substring(start, end) + '}'; cursorOffset = 1; }
+
+        input.value = val.substring(0, start) + insertStr + val.substring(end);
+        input.focus();
+        if(sym === '()' || sym === '[]' || sym === '{}') {
+            if(start === end) input.setSelectionRange(start + 1, start + 1);
+            else input.setSelectionRange(start + insertStr.length, start + insertStr.length);
+        } else {
+            input.setSelectionRange(start + cursorOffset, start + cursorOffset);
+        }
+        validateRegex(input);
+    }
+
+    // Live validation
+    mainRegexInput.addEventListener('input', () => validateRegex(mainRegexInput));
+    document.getElementById('eq-regex1').addEventListener('input', (e) => validateRegex(e.target));
+    document.getElementById('eq-regex2').addEventListener('input', (e) => validateRegex(e.target));
+
+    function validateRegex(element) {
+        try {
+            new RegExp(element.value);
+            element.classList.remove('invalid');
+            if(element.id === 'main-regex') mainErrorMsg.style.display = 'none';
+            return true;
+        } catch(e) {
+            element.classList.add('invalid');
+            if(element.id === 'main-regex') mainErrorMsg.style.display = 'block';
+            return false;
+        }
+    }
+
+    function getValidRegex(id) {
+        const val = document.getElementById(id).value;
+        try {
+            return new RegExp(`^${val}$`);
+        } catch(e) {
+            return null;
+        }
+    }
+
+    // --- Feature 1: Generate Strings --- //
+    
+    /**
+     * A Minimal Recursive Descent Parser & Generator for basic RegEx.
+     * Generates a constrained random matching string.
+     */
+    class SimpleRegexExpander {
+        constructor(pattern) {
+            // Strip structural anchors if present for pure generation
+            if(pattern.startsWith('^')) pattern = pattern.slice(1);
+            if(pattern.endsWith('$')) pattern = pattern.slice(0, -1);
+            this.tokens = this.tokenize(pattern);
+            this.pos = 0;
+        }
+
+        tokenize(pattern) {
+            let tokens = [];
+            let i = 0;
+            while (i < pattern.length) {
+                let c = pattern[i];
+                if (c === '\\' && i+1 < pattern.length) {
+                    tokens.push(pattern.substring(i, i + 2));
+                    i += 2;
+                } else if (c === '[') {
+                    let j = i + 1;
+                    while (j < pattern.length && pattern[j] !== ']') j++;
+                    tokens.push(pattern.substring(i, j + 1));
+                    i = j + 1;
+                } else if (c === '{') {
+                    let j = i + 1;
+                    while (j < pattern.length && pattern[j] !== '}') j++;
+                    tokens.push(pattern.substring(i, j + 1));
+                    i = j + 1;
+                } else {
+                    tokens.push(c);
+                    i++;
+                }
+            }
+            return tokens;
+        }
+
+        parse() {
+            if(this.tokens.length === 0) return () => '';
+            return this.parseAlt();
+        }
+
+        parseAlt() {
+            let seqs = [this.parseSeq()];
+            while (this.peek() === '|') {
+                this.consume();
+                seqs.push(this.parseSeq());
+            }
+            return () => seqs[Math.floor(Math.random() * seqs.length)]();
+        }
+
+        parseSeq() {
+            let nodes = [];
+            while (this.peek() && this.peek() !== '|' && this.peek() !== ')') {
+                nodes.push(this.parseMod());
+            }
+            return () => nodes.map(n => n()).join('');
+        }
+
+        parseMod() {
+            let node = this.parseToken();
+            let mod = this.peek();
+            
+            if (mod === '*' || mod === '+' || mod === '?') {
+                this.consume();
+                return () => {
+                    let count = 0;
+                    if (mod === '*') count = Math.floor(Math.random() * 4); // 0-3 occurrences
+                    if (mod === '+') count = Math.floor(Math.random() * 3) + 1; // 1-3 occurrences
+                    if (mod === '?') count = Math.floor(Math.random() * 2); // 0-1 occurrences
+                    let res = '';
+                    for (let i = 0; i < count; i++) res += node();
+                    return res;
+                };
+            }
+            
+            if (mod && mod.startsWith('{')) {
+                this.consume();
+                let inner = mod.substring(1, mod.length - 1);
+                let parts = inner.split(',').map(s => parseInt(s.trim()));
+                let min = isNaN(parts[0]) ? 0 : parts[0];
+                let max = parts.length > 1 ? (isNaN(parts[1]) ? min + 3 : parts[1]) : min;
+                return () => {
+                    let count = min + Math.floor(Math.random() * (max - min + 1));
+                    let res = '';
+                    for (let i = 0; i < count; i++) res += node();
+                    return res;
+                };
+            }
+            return node;
+        }
+
+        parseToken() {
+            let t = this.consume();
+            if(!t) return () => '';
+            
+            if (t === '(') {
+                let node = this.parseAlt();
+                if (this.peek() === ')') this.consume();
+                return node;
+            } else if (t === '.') {
+                const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
+                return () => chars[Math.floor(Math.random() * chars.length)];
+            } else if (t.startsWith('[')) {
+                let isNegated = t[1] === '^';
+                let startIdx = isNegated ? 2 : 1;
+                let inner = t.substring(startIdx, t.length - 1);
+                let chars = [];
+                for(let i=0; i<inner.length; i++) {
+                    if(inner[i+1] === '-' && i+2 < inner.length) {
+                        let start = inner.charCodeAt(i);
+                        let end = inner.charCodeAt(i+2);
+                        for(let c=start; c<=end; c++) chars.push(String.fromCharCode(c));
+                        i += 2;
+                    } else {
+                        chars.push(inner[i]);
+                    }
+                }
+                if (chars.length === 0) chars = ['a', 'b', 'c'];
+                if (isNegated) {
+                    const allChars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'.split('');
+                    chars = allChars.filter(c => !chars.includes(c));
+                }
+                return () => chars[Math.floor(Math.random() * chars.length)];
+            } else if (t.startsWith('\\')) {
+                let c = t[1];
+                if (c === 'd') return () => Math.floor(Math.random() * 10).toString();
+                if (c === 'w') {
+                    const chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_';
+                    return () => chars[Math.floor(Math.random() * chars.length)];
+                }
+                if (c === 's') return () => ' ';
+                return () => c; // like \. or \*
+            } else {
+                return () => t;
+            }
+        }
+
+        peek() { return this.tokens[this.pos]; }
+        consume() { return this.tokens[this.pos++]; }
+    }
+
+    function generateStrings(pattern, limit = 15) {
+        try {
+            const expander = new SimpleRegexExpander(pattern);
+            const generator = expander.parse();
+            const results = new Set();
+            let attempts = 0;
+            const validator = new RegExp(`^${pattern}$`); // verify it actually matches
+            
+            while(results.size < limit && attempts < limit * 50) {
+                let s = generator();
+                if(validator.test(s)) {
+                    results.add(s);
+                }
+                attempts++;
+            }
+            return Array.from(results);
+        } catch(e) {
+            console.error("Generator error", e);
+            return [];
+        }
+    }
+
+    function handleGenerate() {
+        if(!validateRegex(mainRegexInput)) return;
+        const pattern = mainRegexInput.value;
+        const output = document.getElementById('gen-output');
+        output.innerHTML = '';
+        
+        const strings = generateStrings(pattern, 12);
+        
+        if(strings.length === 0) {
+            output.innerHTML = `<span class="badge neutral" style="width: 100%; text-align: center;">Could not generate simple strings for this complex pattern.</span>`;
+            return;
+        }
+
+        strings.forEach((str, idx) => {
+            setTimeout(() => {
+                const el = document.createElement('span');
+                el.className = 'badge neutral';
+                el.innerText = str === '' ? '(empty string)' : str;
+                output.appendChild(el);
+            }, idx * 50); // cascading animation
+        });
+    }
+
+    // --- Feature 2: Test Strings --- //
+    function handleTest() {
+        const regexStr = mainRegexInput.value;
+        if(!validateRegex(mainRegexInput)) return;
+        
+        const re = new RegExp(`^${regexStr}$`);
+        const inputRaw = document.getElementById('test-strings-input').value;
+        const strings = inputRaw.split(',').map(s => s.trim());
+        const output = document.getElementById('test-output');
+        output.innerHTML = '';
+
+        if(inputRaw.trim() === '') {
+            output.innerHTML = `<p style="color: var(--text-muted); font-size: 0.9rem;">No strings provided.</p>`;
+            return;
+        }
+
+        strings.forEach((str, idx) => {
+            setTimeout(() => {
+                const isMatch = re.test(str);
+                const el = document.createElement('div');
+                el.className = `test-item ${isMatch ? 'match' : 'no-match'}`;
+                
+                const displayStr = str === '' ? '<em>(empty)</em>' : str;
+                
+                el.innerHTML = `
+                    <span class="str">${displayStr}</span>
+                    <span class="badge ${isMatch ? 'success' : 'error'}">
+                        ${isMatch ? '✅ Match' : '❌ No Match'}
+                    </span>
+                `;
+                output.appendChild(el);
+            }, idx * 80);
+        });
+    }
+
+    // --- Feature 3: Equivalence Checker --- //
+    // Heuristic equivalence by checking cross-generation strings
+    function handleEquivalence() {
+        const r1Input = document.getElementById('eq-regex1');
+        const r2Input = document.getElementById('eq-regex2');
+        if(!validateRegex(r1Input) || !validateRegex(r2Input)) return;
+
+        const out = document.getElementById('eq-output');
+        out.innerHTML = '<span style="color: var(--text-muted);">Testing...</span>';
+
+        setTimeout(() => {
+            let val1 = r1Input.value;
+            let val2 = r2Input.value;
+            
+            // Simple exact match check first
+            if(val1 === val2) {
+                out.innerHTML = `<span class="badge success" style="font-size: 1.2rem;">Likely Equivalent ✅</span>`;
+                return;
+            }
+
+            try {
+                let re1 = new RegExp('^' + val1 + '$');
+                let re2 = new RegExp('^' + val2 + '$');
+                
+                // Generate strings heavily leaning on both expressions
+                let s1 = generateStrings(val1, 30);
+                let s2 = generateStrings(val2, 30);
+                
+                // Extra random structural test strings (a-z, 0-9 bits to challenge it)
+                let s3 = [];
+                const chars = 'abcdef1230'.split('');
+                for(let i=0; i<30; i++) {
+                   let len = Math.floor(Math.random() * 8);
+                   let str = '';
+                   for(let j=0; j<len; j++) str += chars[Math.floor(Math.random()*chars.length)];
+                   s3.push(str);
+                }
+
+                // Combine and deduplicate
+                let allTestCases = Array.from(new Set([...s1, ...s2, ...s3, '']));
+
+                let isEquivalent = true;
+                let failingString = null;
+
+                for(let s of allTestCases) {
+                    if(re1.test(s) !== re2.test(s)) {
+                        isEquivalent = false;
+                        failingString = s;
+                        break;
+                    }
+                }
+                
+                if (isEquivalent) {
+                    out.innerHTML = `
+                        <div class="badge success" style="font-size: 1.2rem; display: block; margin-bottom: 0.5rem;">Likely Equivalent ✅</div>
+                        <p style="font-size: 0.85rem; color: var(--text-muted);">Passed ${allTestCases.length} random and targeted test cases.</p>
+                    `;
+                } else {
+                    const dispStr = failingString === '' ? '(empty string)' : failingString;
+                    out.innerHTML = `
+                        <div class="badge error" style="font-size: 1.2rem; display: block; margin-bottom: 0.5rem;">Not Equivalent ❌</div>
+                        <p style="font-size: 0.85rem; color: var(--error);">Failed on string: <strong style="font-family: monospace;">"${dispStr}"</strong></p>
+                        <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.2rem;">Regex 1 matched: ${re1.test(failingString)}, Regex 2 matched: ${re2.test(failingString)}</p>
+                    `;
+                }
+            } catch(e) {
+                out.innerHTML = `<span class="badge error">Internal Test Error⚠️</span>`;
+            }
+        }, 300); // slight delay for animation UX effect
+    }
+
+    // Trigger initial generation on page load to impress user
+    window.onload = () => {
+        handleGenerate();
+    };
+</script>
+</body>
+</html>
